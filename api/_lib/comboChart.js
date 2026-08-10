@@ -7,11 +7,15 @@ import { searchVideoId } from './youtube.js'
 const CHART_TITLES = {
   single: {
     mandarin: '華語單曲日榜',
-    western: '西洋單曲日榜'
+    western: '西洋單曲日榜',
+    japanese: '日語單曲日榜',
+    korean: '韓語單曲日榜'
   },
   new: {
     mandarin: '華語新歌日榜',
-    western: '西洋新歌日榜'
+    western: '西洋新歌日榜',
+    japanese: '日語新歌日榜',
+    korean: '韓語新歌日榜'
   }
 }
 

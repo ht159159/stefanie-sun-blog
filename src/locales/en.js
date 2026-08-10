@@ -3,8 +3,9 @@ export default {
     placeholder: 'Get new music info',
     thanks: 'Thank you for subscribing!'
   },
-  news: {
-    title: "What's New?"
+  whatsNew: {
+    title: 'Mandarin New Songs Update',
+    viewMore: 'View More'
   },
   featured: {
     title: 'A Dancing Van Gogh',
@@ -29,6 +30,30 @@ export default {
     1: 'A Dancing Van Gogh',
     2: 'First self-titled album',
     3: 'My Secret'
+  },
+  chart: {
+    type: 'Type',
+    language: 'Language',
+    types: {
+      single: 'Single',
+      new: 'New'
+    },
+    languages: {
+      mandarin: 'Mandarin',
+      western: 'Western',
+      japanese: 'Japanese',
+      korean: 'Korean'
+    },
+    dailyChartTitle: '{language} {type} Daily Chart',
+    loading: 'Loading chart…',
+    error: 'Failed to load chart: ',
+    noVideo: 'No MV found',
+    selectPrompt: 'Select a track with an MV on the left to play',
+    views: 'views',
+    openOnYoutube: 'Open on YouTube'
+  },
+  ytChart: {
+    title: 'YouTube Trending Music Videos'
   },
   join: {
     title: 'Join the Official Stefanie Sun Fan Club',

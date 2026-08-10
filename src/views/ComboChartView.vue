@@ -7,30 +7,36 @@
       </div>
     </div>
     <div class="page__content">
-      <div class="tabs">
-        <button
-          v-for="tab in chartTypeTabs"
-          :key="tab.value"
-          class="tabs__btn"
-          :class="{ 'tabs__btn--active': chartType === tab.value }"
-          @click="switchChartType(tab.value)"
-        >{{ tab.label }}</button>
+      <div class="tabs-group">
+        <span class="tabs-group__title">{{ $t('chart.type') }}</span>
+        <div class="tabs">
+          <button
+            v-for="tab in chartTypeTabs"
+            :key="tab"
+            class="tabs__btn"
+            :class="{ 'tabs__btn--active': chartType === tab }"
+            @click="switchChartType(tab)"
+          >{{ $t('chart.types.' + tab) }}</button>
+        </div>
       </div>
 
-      <div class="tabs tabs--sub">
-        <button
-          v-for="tab in categoryTabs"
-          :key="tab.value"
-          class="tabs__btn tabs__btn--sub"
-          :class="{ 'tabs__btn--active': category === tab.value }"
-          @click="switchCategory(tab.value)"
-        >{{ tab.label }}</button>
+      <div class="tabs-group tabs-group--sub">
+        <span class="tabs-group__title">{{ $t('chart.language') }}</span>
+        <div class="tabs">
+          <button
+            v-for="tab in categoryTabs"
+            :key="tab"
+            class="tabs__btn tabs__btn--sub"
+            :class="{ 'tabs__btn--active': category === tab }"
+            @click="switchCategory(tab)"
+          >{{ $t('chart.languages.' + tab) }}</button>
+        </div>
       </div>
 
-      <h2 class="section-title">{{ chartData?.chartTitle ?? '排行榜' }}</h2>
+      <h2 class="section-title">{{ $t('chart.dailyChartTitle', { language: $t('chart.languages.' + category), type: $t('chart.types.' + chartType) }) }}</h2>
 
-      <p v-if="loading" class="status">載入排行榜中…</p>
-      <p v-else-if="error" class="status">排行榜載入失敗：{{ error }}</p>
+      <p v-if="loading" class="status">{{ $t('chart.loading') }}</p>
+      <p v-else-if="error" class="status">{{ $t('chart.error') }}{{ error }}</p>
       <div v-else-if="chartData" class="chart-layout">
         <ol class="chart-list">
           <li
@@ -47,7 +53,7 @@
             <div class="chart-item__info">
               <span class="chart-item__title">{{ track.name }}</span>
               <p class="chart-item__artist">{{ track.artist }}</p>
-              <p v-if="!track.videoId" class="chart-item__no-video">找不到對應 MV</p>
+              <p v-if="!track.videoId" class="chart-item__no-video">{{ $t('chart.noVideo') }}</p>
             </div>
           </li>
         </ol>
@@ -63,7 +69,7 @@
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowfullscreen
             ></iframe>
-            <div v-else class="chart-player__empty">選一首左邊有 MV 的歌來播放</div>
+            <div v-else class="chart-player__empty">{{ $t('chart.selectPrompt') }}</div>
           </div>
           <p v-if="selectedTrack" class="chart-player__title">{{ selectedTrack.name }} — {{ selectedTrack.artist }}</p>
         </div>
@@ -75,14 +81,8 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 
-const chartTypeTabs = [
-  { value: 'single', label: '單曲' },
-  { value: 'new', label: '新歌' }
-]
-const categoryTabs = [
-  { value: 'mandarin', label: '華語' },
-  { value: 'western', label: '西洋' }
-]
+const chartTypeTabs = ['single', 'new']
+const categoryTabs = ['mandarin', 'western', 'japanese', 'korean']
 
 const chartType = ref('single')
 const category = ref('mandarin')
@@ -161,14 +161,26 @@ onMounted(loadChart)
   }
 }
 
-.tabs {
-  display: flex;
-  gap: 12px;
+.tabs-group {
   margin-bottom: 24px;
 
   &--sub {
     margin-bottom: 32px;
   }
+
+  &__title {
+    display: block;
+    font-family: $font-sans;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: $text-body;
+    margin-bottom: 8px;
+  }
+}
+
+.tabs {
+  display: flex;
+  gap: 12px;
 
   &__btn {
     padding: 8px 20px;

@@ -1,8 +1,8 @@
 <template>
   <section class="chart-section">
     <div class="chart-section__inner">
-      <p v-if="loading" class="chart-section__status">載入排行榜中…</p>
-      <p v-else-if="error" class="chart-section__status">排行榜載入失敗：{{ error }}</p>
+      <p v-if="loading" class="chart-section__status">{{ $t('chart.loading') }}</p>
+      <p v-else-if="error" class="chart-section__status">{{ $t('chart.error') }}{{ error }}</p>
       <template v-else-if="chartData">
         <h2 class="chart-section__title">{{ chartData.chartTitle }}</h2>
         <ol class="chart-list">

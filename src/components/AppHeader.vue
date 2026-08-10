@@ -2,8 +2,8 @@
   <header class="header" :class="{ 'header--scrolled': scrolled, 'header--opaque': !isHome && !scrolled }">
     <div class="header__inner">
       <RouterLink to="/" class="header__logo">
-        <span class="logo-first">Stefanie</span>
-        <span class="logo-second">Sun</span>
+        <span class="logo-first">Sheep</span>
+        <span class="logo-second">的世界</span>
       </RouterLink>
       <nav class="header__nav">
         <RouterLink v-for="item in navItems" :key="item.name" :to="item.path" class="nav-link">
@@ -66,11 +66,11 @@ import { RouterLink, useRoute } from 'vue-router'
 import { i18n } from '@/i18n'
 
 const navItems = [
+  { name: 'comboChart', label: 'Chart Play', path: '/combo-chart' },
   { name: 'about', label: 'About', path: '/about' },
   { name: 'music', label: 'Music', path: '/music' },
   { name: 'picture', label: 'Picture', path: '/picture' },
   { name: 'ytChart', label: 'YT Chart', path: '/yt-chart' },
-  { name: 'comboChart', label: 'Chart Play', path: '/combo-chart' },
   { name: 'join', label: 'JoinSheep', path: '/join' }
 ]
 
@@ -178,15 +178,15 @@ onUnmounted(() => {
     font-weight: 700;
 
     .logo-first {
-      font-size: 1.4rem;
+      font-size: 1.8rem;
       letter-spacing: -0.02em;
       transition: color 0.3s;
     }
 
     .logo-second {
-      font-size: 1.8rem;
+      font-size: 1.1rem;
       letter-spacing: -0.03em;
-      margin-top: -4px;
+      margin-top: 1px;
       transition: color 0.3s;
     }
   }

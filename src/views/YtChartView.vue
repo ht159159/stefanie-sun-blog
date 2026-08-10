@@ -7,10 +7,10 @@
       </div>
     </div>
     <div class="page__content">
-      <h2 class="section-title">{{ chartData?.chartTitle ?? 'YouTube 熱門音樂影片' }}</h2>
+      <h2 class="section-title">{{ chartData?.chartTitle ?? $t('ytChart.title') }}</h2>
 
-      <p v-if="loading" class="status">載入排行榜中…</p>
-      <p v-else-if="error" class="status">排行榜載入失敗：{{ error }}</p>
+      <p v-if="loading" class="status">{{ $t('chart.loading') }}</p>
+      <p v-else-if="error" class="status">{{ $t('chart.error') }}{{ error }}</p>
       <div v-else-if="chartData" class="chart-layout">
         <ol class="chart-list">
           <li
@@ -27,7 +27,7 @@
             <div class="chart-item__info">
               <span class="chart-item__title">{{ video.title }}</span>
               <p class="chart-item__channel">{{ video.channel }}</p>
-              <p class="chart-item__views">{{ video.viewCount.toLocaleString() }} 次觀看</p>
+              <p class="chart-item__views">{{ video.viewCount.toLocaleString() }} {{ $t('chart.views') }}</p>
             </div>
           </li>
         </ol>
@@ -46,7 +46,7 @@
           </div>
           <p v-if="selectedVideo" class="chart-player__title">{{ selectedVideo.title }}</p>
           <a v-if="selectedVideo" :href="selectedVideo.url" target="_blank" rel="noopener" class="chart-player__link">
-            在 YouTube 開啟
+            {{ $t('chart.openOnYoutube') }}
           </a>
         </div>
       </div>

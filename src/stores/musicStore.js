@@ -32,27 +32,6 @@ export const useMusicStore = defineStore('music', () => {
     }
   ])
 
-  const news = ref([
-    {
-      id: 1,
-      icon: 'star',
-      title: "What's New?",
-      body: 'In hac habitasse platea dictumst. Vivamus adipiscing fermentum quam volutpat aliquam. Integer et elit eget elit facilisis tristique.'
-    },
-    {
-      id: 2,
-      icon: 'location',
-      title: "What's New?",
-      body: 'Tousled food truck polaroid, salvia bespoke small batch Pinterest Marfa. Fingerstache authentic craft beer, food truck Banksy'
-    },
-    {
-      id: 3,
-      icon: 'gear',
-      title: "What's New?",
-      body: 'In hac habitasse platea dictumst. Vivamus adipiscing fermentum quam volutpat aliquam. Integer et elit eget elit facilisis tristique.'
-    }
-  ])
-
   const cards = ref([
     {
       id: 1,
@@ -76,5 +55,5 @@ export const useMusicStore = defineStore('music', () => {
     emailSubscribed.value = true
   }
 
-  return { albums, news, cards, emailSubscribed, featuredAlbum, subscribe }
+  return { albums, cards, emailSubscribed, featuredAlbum, subscribe }
 })

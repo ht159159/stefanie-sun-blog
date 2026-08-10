@@ -3,8 +3,9 @@ export default {
     placeholder: '獲取最新音樂資訊',
     thanks: '感謝訂閱！'
   },
-  news: {
-    title: '最新消息'
+  whatsNew: {
+    title: '華語新歌最新消息',
+    viewMore: '查看更多'
   },
   featured: {
     title: '跳舞的梵谷',
@@ -29,6 +30,30 @@ export default {
     1: '跳舞的梵谷',
     2: '第一張同名專輯',
     3: '我的秘密'
+  },
+  chart: {
+    type: '類型',
+    language: '語言',
+    types: {
+      single: '單曲',
+      new: '新歌'
+    },
+    languages: {
+      mandarin: '華語',
+      western: '西洋',
+      japanese: '日語',
+      korean: '韓語'
+    },
+    dailyChartTitle: '{language}{type}日榜',
+    loading: '載入排行榜中…',
+    error: '排行榜載入失敗：',
+    noVideo: '找不到對應 MV',
+    selectPrompt: '選一首左邊有 MV 的歌來播放',
+    views: '次觀看',
+    openOnYoutube: '在 YouTube 開啟'
+  },
+  ytChart: {
+    title: 'YouTube 熱門音樂影片'
   },
   join: {
     title: '加入孫燕姿官方粉絲團',

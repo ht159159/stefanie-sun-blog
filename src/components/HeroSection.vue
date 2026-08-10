@@ -1,7 +1,7 @@
 <template>
   <section class="hero">
     <div class="hero__bg">
-      <img src="https://picsum.photos/seed/stefanie/1200/700" alt="Stefanie Sun" class="hero__img" />
+      <img src="https://picsum.photos/seed/stefanie/1200/700" alt="Sheep的世界" class="hero__img" />
       <div class="hero__overlay"></div>
     </div>
     <div class="hero__content">
