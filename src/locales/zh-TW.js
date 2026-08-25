@@ -50,7 +50,13 @@ export default {
     noVideo: '找不到對應 MV',
     selectPrompt: '選一首左邊有 MV 的歌來播放',
     views: '次觀看',
-    openOnYoutube: '在 YouTube 開啟'
+    openOnYoutube: '在 YouTube 開啟',
+    trend: {
+      up: '排名上升',
+      down: '排名下降',
+      same: '排名持平',
+      new: '新進榜'
+    }
   },
   ytChart: {
     title: 'YouTube 熱門音樂影片'

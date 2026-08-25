@@ -50,7 +50,13 @@ export default {
     noVideo: 'No MV found',
     selectPrompt: 'Select a track with an MV on the left to play',
     views: 'views',
-    openOnYoutube: 'Open on YouTube'
+    openOnYoutube: 'Open on YouTube',
+    trend: {
+      up: 'Ranking up',
+      down: 'Ranking down',
+      same: 'No change',
+      new: 'New entry'
+    }
   },
   ytChart: {
     title: 'YouTube Trending Music Videos'

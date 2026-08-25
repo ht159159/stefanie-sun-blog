@@ -97,6 +97,10 @@ export default defineConfig(({ mode }) => {
   process.env.KKBOX_CLIENT_ID = env.KKBOX_CLIENT_ID
   process.env.KKBOX_CLIENT_SECRET = env.KKBOX_CLIENT_SECRET
   process.env.YOUTUBE_API_KEY = env.YOUTUBE_API_KEY
+  process.env.UPSTASH_REDIS_REST_URL = env.UPSTASH_REDIS_REST_URL
+  process.env.UPSTASH_REDIS_REST_TOKEN = env.UPSTASH_REDIS_REST_TOKEN
+  process.env.KV_REST_API_URL = env.KV_REST_API_URL
+  process.env.KV_REST_API_TOKEN = env.KV_REST_API_TOKEN
 
   return {
     plugins: [vue(), kkboxChartsApi(), ytChartApi(), comboChartApi()],

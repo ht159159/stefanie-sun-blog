@@ -70,5 +70,9 @@ Vue 3 + Vite 專案。
   - `api/combo-chart.js` — Vercel Serverless Function，正式站路由 `/api/combo-chart?chartType=single|new&category=mandarin|western`（檔名需跟路由一致，見上面 yt-chart 的說明）
   - `vite.config.js` 的 `comboChartApi` plugin — 本機 dev 對應路由
   - `src/views/ComboChartView.vue` — 兩層分頁切換 + 左清單右播放器（跟 `/yt-chart` 同一套播放器 UI），某首歌若找不到對應 MV（`videoId` 為 `null`）該項目會顯示「找不到對應 MV」且不能點
-- **quota 注意**：`search.list` 每次呼叫要花 **100 units**（`videos.list` 只要 1 unit），一份榜單 10 首歌 = 每次刷新約 1000 units，免費額度一天 10,000 units 大約能刷新 10 次。`searchVideoId()` 內建一個 6 小時 TTL 的記憶體快取（同一首歌短時間內不會重複搜尋），但這個快取只在同一個 process 存活期間有效——本機 `npm run dev` 開著沒關就有效，但 **Vercel Serverless Function 每次冷啟動快取會重置**，正式站流量大的話 quota 消耗會比預期快，這是練習作品先不處理的已知限制，真的要上線用的話需要換成資料庫或 KV 做持久化快取
+- **quota 注意**：`search.list` 每次呼叫要花 **100 units**（`videos.list` 只要 1 unit），一份榜單 10 首歌 = 每次刷新約 1000 units，免費額度一天 10,000 units 大約能刷新 10 次。`searchVideoId()` 的快取已改用 **Upstash Redis**（TTL 6 小時），跨 Serverless Function 執行個體、跨冷啟動都共用同一份快取，不會像記憶體快取那樣每次冷啟動就重置
+  - 需要的環境變數：`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`（或透過 Vercel Marketplace 安裝時可能是舊版命名 `KV_REST_API_URL` / `KV_REST_API_TOKEN`，程式碼兩種都支援）
+  - 安裝方式：Vercel 專案 → Storage 或 Marketplace → 搜尋「Upstash」→ Install → 選 Redis → Connect 到這個專案，會自動寫入對應環境變數（Production / Preview / Development）
+  - 本機開發：從 Vercel Dashboard 複製這兩組 key 貼到專案根目錄 `.env`，或用 `vercel env pull .env` 拉下來
+  - 若沒有設定這兩個環境變數，`searchVideoId()` 會直接跳過快取、每次都打 API，不會噴錯，但等於沒有快取效果
 - 這個功能同時需要 `KKBOX_CLIENT_ID`、`KKBOX_CLIENT_SECRET`、`YOUTUBE_API_KEY` 三組環境變數都設定好才能動

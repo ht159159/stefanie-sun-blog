@@ -44,9 +44,17 @@
             :key="track.rank"
             class="chart-item"
             :class="{ 'chart-item--active': selectedTrack?.rank === track.rank, 'chart-item--disabled': !track.videoId }"
-            @click="track.videoId && (selectedTrack = track)"
+            @click="playTrack(track)"
           >
-            <span class="chart-item__rank">{{ track.rank }}</span>
+            <span class="chart-item__rank">
+              {{ track.rank }}
+              <i
+                v-if="trends[trackKey(track)]"
+                class="chart-item__trend"
+                :class="'chart-item__trend--' + trends[trackKey(track)]"
+                :title="$t('chart.trend.' + trends[trackKey(track)])"
+              >{{ trendSymbol(trends[trackKey(track)]) }}</i>
+            </span>
             <span class="chart-item__thumb">
               <img :src="track.cover" :alt="track.name" />
             </span>
@@ -60,16 +68,10 @@
 
         <div class="chart-player">
           <div class="chart-player__frame">
-            <iframe
-              v-if="selectedTrack?.videoId"
-              :key="selectedTrack.videoId"
-              :src="`https://www.youtube.com/embed/${selectedTrack.videoId}?autoplay=1`"
-              title="YouTube video player"
-              frameborder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen
-            ></iframe>
-            <div v-else class="chart-player__empty">{{ $t('chart.selectPrompt') }}</div>
+            <div v-show="selectedTrack?.videoId" class="chart-player__yt-wrap">
+              <div id="combo-chart-player"></div>
+            </div>
+            <div v-if="!selectedTrack?.videoId" class="chart-player__empty">{{ $t('chart.selectPrompt') }}</div>
           </div>
           <p v-if="selectedTrack" class="chart-player__title">{{ selectedTrack.name }} — {{ selectedTrack.artist }}</p>
         </div>
@@ -79,17 +81,103 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 
-const chartTypeTabs = ['single', 'new']
+let youTubeAPIPromise = null
+function loadYouTubeIframeAPI() {
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT)
+  if (youTubeAPIPromise) return youTubeAPIPromise
+  youTubeAPIPromise = new Promise((resolve) => {
+    const prevCallback = window.onYouTubeIframeAPIReady
+    window.onYouTubeIframeAPIReady = () => {
+      prevCallback?.()
+      resolve(window.YT)
+    }
+    const tag = document.createElement('script')
+    tag.src = 'https://www.youtube.com/iframe_api'
+    document.head.appendChild(tag)
+  })
+  return youTubeAPIPromise
+}
+
+const chartTypeTabs = ['new', 'single']
 const categoryTabs = ['mandarin', 'western', 'japanese', 'korean']
 
-const chartType = ref('single')
+const chartType = ref('new')
 const category = ref('mandarin')
 const chartData = ref(null)
 const loading = ref(true)
 const error = ref(null)
 const selectedTrack = ref(null)
+const trends = ref({})
+let ytPlayer = null
+
+async function initPlayer(videoId) {
+  const YT = await loadYouTubeIframeAPI()
+  await nextTick()
+  ytPlayer = new YT.Player('combo-chart-player', {
+    videoId,
+    playerVars: { autoplay: 1 },
+    events: {
+      onStateChange(event) {
+        if (event.data === YT.PlayerState.ENDED) playNext()
+      }
+    }
+  })
+}
+
+function playNext() {
+  const tracks = chartData.value?.tracks
+  if (!tracks || !selectedTrack.value) return
+  const currentIndex = tracks.findIndex((t) => t.rank === selectedTrack.value.rank)
+  const next = tracks.slice(currentIndex + 1).find((t) => t.videoId)
+  if (next) playTrack(next)
+}
+
+async function playTrack(track) {
+  if (!track?.videoId) return
+  selectedTrack.value = track
+  if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+    ytPlayer.loadVideoById(track.videoId)
+  } else {
+    await initPlayer(track.videoId)
+  }
+}
+
+function trackKey(track) {
+  return track.url || `${track.artist}::${track.name}`
+}
+
+function trendSymbol(trend) {
+  return { up: '▲', down: '▼', same: '–', new: 'NEW' }[trend] ?? ''
+}
+
+function computeTrends(tracks) {
+  const storageKey = `comboChartRank:${chartType.value}:${category.value}`
+  const stored = localStorage.getItem(storageKey)
+  const currentMap = {}
+  tracks.forEach((track) => {
+    currentMap[trackKey(track)] = track.rank
+  })
+
+  if (stored) {
+    const prevMap = JSON.parse(stored)
+    const result = {}
+    tracks.forEach((track) => {
+      const key = trackKey(track)
+      const prevRank = prevMap[key]
+      if (prevRank == null) result[key] = 'new'
+      else if (prevRank > track.rank) result[key] = 'up'
+      else if (prevRank < track.rank) result[key] = 'down'
+      else result[key] = 'same'
+    })
+    trends.value = result
+  } else {
+    trends.value = {}
+  }
+
+  localStorage.setItem(storageKey, JSON.stringify(currentMap))
+}
 
 async function loadChart() {
   loading.value = true
@@ -99,7 +187,10 @@ async function loadChart() {
     const res = await fetch(`/api/combo-chart?chartType=${chartType.value}&category=${category.value}`)
     if (!res.ok) throw new Error((await res.json()).error ?? res.statusText)
     chartData.value = await res.json()
-    selectedTrack.value = chartData.value.tracks.find((t) => t.videoId) ?? null
+    loading.value = false
+    const firstPlayable = chartData.value.tracks.find((t) => t.videoId) ?? null
+    if (firstPlayable) await playTrack(firstPlayable)
+    computeTrends(chartData.value.tracks)
   } catch (err) {
     error.value = err.message
   } finally {
@@ -120,6 +211,11 @@ function switchCategory(value) {
 }
 
 onMounted(loadChart)
+
+onBeforeUnmount(() => {
+  ytPlayer?.destroy?.()
+  ytPlayer = null
+})
 </script>
 
 <style lang="scss" scoped>
@@ -277,13 +373,46 @@ onMounted(loadChart)
   }
 
   &__rank {
-    width: 32px;
+    width: 52px;
     flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     font-family: $font-serif;
     font-size: 1.25rem;
     font-weight: 700;
     color: $primary;
     text-align: center;
+  }
+
+  &__trend {
+    font-style: normal;
+    font-family: $font-sans;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1;
+
+    &--up {
+      color: #2e7d32;
+    }
+
+    &--down {
+      color: #d32f2f;
+    }
+
+    &--same {
+      color: $gray-mid;
+    }
+
+    &--new {
+      color: $white;
+      background: $primary;
+      padding: 1px 4px;
+      border-radius: 2px;
+      font-size: 0.6rem;
+    }
   }
 
   &__thumb {
@@ -343,8 +472,13 @@ onMounted(loadChart)
     padding-top: 56.25%;
     background: $black;
     overflow: hidden;
+  }
 
-    iframe {
+  &__yt-wrap {
+    position: absolute;
+    inset: 0;
+
+    :deep(iframe) {
       position: absolute;
       inset: 0;
       width: 100%;
