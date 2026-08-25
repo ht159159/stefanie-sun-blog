@@ -179,6 +179,16 @@ function computeTrends(tracks) {
   localStorage.setItem(storageKey, JSON.stringify(currentMap))
 }
 
+function logVideoIdErrors(tracks) {
+  const missing = tracks.filter((t) => !t.videoId)
+  if (!missing.length) return
+  console.warn(`[combo-chart] ${missing.length} 首歌沒有 MV`)
+  missing.forEach((t) => {
+    const label = t.videoIdError === 'quota' ? 'YouTube API quota 打滿' : '找不到對應 MV'
+    console.warn(`  - ${t.artist} - ${t.name} → ${label}`)
+  })
+}
+
 async function loadChart() {
   loading.value = true
   error.value = null
@@ -188,6 +198,7 @@ async function loadChart() {
     if (!res.ok) throw new Error((await res.json()).error ?? res.statusText)
     chartData.value = await res.json()
     loading.value = false
+    logVideoIdErrors(chartData.value.tracks)
     const firstPlayable = chartData.value.tracks.find((t) => t.videoId) ?? null
     if (firstPlayable) await playTrack(firstPlayable)
     computeTrends(chartData.value.tracks)

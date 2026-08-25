@@ -2,19 +2,14 @@
 // 用官方 YouTube Data API v3 的 videos.list + chart=mostPopular 取得「音樂類別」熱門影片
 // 註：這不是 YouTube Music 官方演算法排行榜（無串流播放量加權），YouTube 沒有公開該榜單的 API
 
-import { Redis } from '@upstash/redis'
+import { redis } from './redis.js'
 
 const VIDEO_CATEGORY_MUSIC = '10'
 const RESULT_LIMIT = 10
 
 // search.list 每次要花 100 units（videos.list 只要 1 unit），用 Upstash Redis 快取避免同一首歌短時間內重複搜尋
 // 用 Redis 而不是記憶體 Map，是因為 Vercel Serverless Function 每次冷啟動記憶體都會重置，Redis 才能跨執行個體共用
-// 透過 Vercel Marketplace 裝 Upstash 時，環境變數可能是 UPSTASH_REDIS_REST_* 或舊版 KV_REST_API_* 命名，兩種都相容
 const SEARCH_CACHE_TTL_SECONDS = 6 * 60 * 60 // 6 小時
-
-const redisUrl = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL
-const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN
-const redis = redisUrl && redisToken ? new Redis({ url: redisUrl, token: redisToken }) : null
 
 // 用「歌手 歌名」關鍵字搜尋，找出最相關的一支音樂類影片，供 KKBOX 榜單比對播放用
 export async function searchVideoId(query) {
@@ -37,7 +32,16 @@ export async function searchVideoId(query) {
   url.searchParams.set('key', apiKey)
 
   const res = await fetch(url)
-  if (!res.ok) throw new Error(`搜尋 YouTube 影片失敗: ${res.status} ${await res.text()}`)
+  if (!res.ok) {
+    const errBody = await res.text()
+    const isQuotaError = (res.status === 403 || res.status === 429) &&
+      /quotaExceeded|rateLimitExceeded|RESOURCE_EXHAUSTED/.test(errBody)
+    const reason = isQuotaError ? 'quotaExceeded' : `http_${res.status}`
+    console.error(`[youtube.searchVideoId] 查詢失敗 (${reason})：query="${query}" ${errBody}`)
+    const err = new Error(`搜尋 YouTube 影片失敗: ${res.status} ${errBody}`)
+    err.reason = reason
+    throw err
+  }
   const data = await res.json()
   const videoId = data.items[0]?.id?.videoId ?? null
 

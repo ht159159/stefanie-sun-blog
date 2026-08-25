@@ -3,6 +3,7 @@
 
 import { fetchChartData } from './kkbox.js'
 import { searchVideoId } from './youtube.js'
+import { redis, secondsUntilNextMidnightTaipei } from './redis.js'
 
 const CHART_TITLES = {
   single: {
@@ -19,27 +20,40 @@ const CHART_TITLES = {
   }
 }
 
+// 榜單當天內容不會變，整包結果快取到台北時間當天 24:00（次日 00:00）過期，避免切分類頁籤重複打 KKBOX/YouTube
 export async function fetchComboChartData(chartType = 'single', category = 'mandarin', territory = 'TW') {
   const chartTitle = CHART_TITLES[chartType]?.[category]
   if (!chartTitle) throw new Error(`不支援的分類：${chartType}/${category}`)
+
+  const cacheKey = `combo:${territory}:${chartType}:${category}`
+  if (redis) {
+    const cached = await redis.get(cacheKey)
+    if (cached) return cached
+  }
 
   const kkboxData = await fetchChartData(territory, chartTitle)
 
   const tracks = await Promise.all(
     kkboxData.tracks.map(async (track) => {
       let videoId = null
+      let videoIdError = null
       try {
         videoId = await searchVideoId(`${track.artist} ${track.name}`)
-      } catch {
-        videoId = null
+      } catch (err) {
+        console.error(`[comboChart] 配對 MV 失敗：${track.artist} - ${track.name} →`, err.message)
+        videoIdError = err.reason === 'quotaExceeded' ? 'quota' : 'error'
       }
-      return { ...track, videoId }
+      return { ...track, videoId, videoIdError }
     })
   )
 
-  return {
+  const result = {
     chartTitle: kkboxData.chartTitle,
     updatedAt: new Date().toISOString(),
     tracks
   }
+
+  if (redis) await redis.set(cacheKey, result, { ex: secondsUntilNextMidnightTaipei() })
+
+  return result
 }
