@@ -76,3 +76,14 @@ Vue 3 + Vite 專案。
   - 本機開發：從 Vercel Dashboard 複製這兩組 key 貼到專案根目錄 `.env`，或用 `vercel env pull .env` 拉下來
   - 若沒有設定這兩個環境變數，`searchVideoId()` 會直接跳過快取、每次都打 API，不會噴錯，但等於沒有快取效果
 - 這個功能同時需要 `KKBOX_CLIENT_ID`、`KKBOX_CLIENT_SECRET`、`YOUTUBE_API_KEY` 三組環境變數都設定好才能動
+
+## 播放清單（獨立頁面 `/playlist`）
+
+- 純前端功能，不需要後端或環境變數：在 `/combo-chart` 每首有 MV 的歌右側按「＋」加入，再按一次（✓）移除；`/playlist` 依序播放，播完自動接下一首
+- 架構:
+  - `src/stores/playlist.js` — Pinia Setup Store：`tracks`（`{ id, name, artist, cover, videoId }`）、`count` / `isEmpty` / `has(id)`、`add` / `remove` / `toggle` / `moveUp` / `moveDown` / `clear`；用 `watch` deep 寫入 localStorage（key: `playlist`），store 建立時讀回
+  - 歌曲 `id` 沿用 combo-chart 的 `trackKey()`（KKBOX url，沒有則 `歌手::歌名`），同一首歌不會重複加入
+  - `src/composables/useYouTubePlayer.js` — 共用 YouTube IFrame 播放器（載入 API、建立 player、`play(videoId)` / `stop()`、`onEnded` callback、元件卸載自動 destroy），`ComboChartView` 和 `PlaylistView` 都用它
+  - `src/views/PlaylistView.vue` — 左清單（上移 / 下移 / 移除）右播放器；刪除正在播的歌會直接接下一首
+  - `AppHeader.vue` 導覽列的 Playlist 旁用 badge 顯示曲數（桌機 + 手機選單）
+- 文字在 `locales/*.js` 的 `playlist` 區塊

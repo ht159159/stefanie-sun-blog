@@ -63,6 +63,14 @@
               <p class="chart-item__artist">{{ track.artist }}</p>
               <p v-if="!track.videoId" class="chart-item__no-video">{{ $t('chart.noVideo') }}</p>
             </div>
+            <button
+              v-if="track.videoId"
+              class="chart-item__add"
+              :class="{ 'chart-item__add--added': inPlaylist(track) }"
+              :title="inPlaylist(track) ? $t('playlist.removeFrom') : $t('playlist.addTo')"
+              :aria-label="inPlaylist(track) ? $t('playlist.removeFrom') : $t('playlist.addTo')"
+              @click.stop="togglePlaylist(track)"
+            >{{ inPlaylist(track) ? '✓' : '+' }}</button>
           </li>
         </ol>
 
@@ -81,24 +89,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, onMounted } from 'vue'
+import { useYouTubePlayer } from '@/composables/useYouTubePlayer'
+import { usePlaylistStore } from '@/stores/playlist'
 
-let youTubeAPIPromise = null
-function loadYouTubeIframeAPI() {
-  if (window.YT && window.YT.Player) return Promise.resolve(window.YT)
-  if (youTubeAPIPromise) return youTubeAPIPromise
-  youTubeAPIPromise = new Promise((resolve) => {
-    const prevCallback = window.onYouTubeIframeAPIReady
-    window.onYouTubeIframeAPIReady = () => {
-      prevCallback?.()
-      resolve(window.YT)
-    }
-    const tag = document.createElement('script')
-    tag.src = 'https://www.youtube.com/iframe_api'
-    document.head.appendChild(tag)
-  })
-  return youTubeAPIPromise
-}
+const playlist = usePlaylistStore()
+const player = useYouTubePlayer('combo-chart-player', { onEnded: playNext })
 
 const chartTypeTabs = ['new', 'single']
 const categoryTabs = ['mandarin', 'western', 'japanese', 'korean']
@@ -110,21 +106,6 @@ const loading = ref(true)
 const error = ref(null)
 const selectedTrack = ref(null)
 const trends = ref({})
-let ytPlayer = null
-
-async function initPlayer(videoId) {
-  const YT = await loadYouTubeIframeAPI()
-  await nextTick()
-  ytPlayer = new YT.Player('combo-chart-player', {
-    videoId,
-    playerVars: { autoplay: 1 },
-    events: {
-      onStateChange(event) {
-        if (event.data === YT.PlayerState.ENDED) playNext()
-      }
-    }
-  })
-}
 
 function playNext() {
   const tracks = chartData.value?.tracks
@@ -137,15 +118,19 @@ function playNext() {
 async function playTrack(track) {
   if (!track?.videoId) return
   selectedTrack.value = track
-  if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-    ytPlayer.loadVideoById(track.videoId)
-  } else {
-    await initPlayer(track.videoId)
-  }
+  await player.play(track.videoId)
 }
 
 function trackKey(track) {
   return track.url || `${track.artist}::${track.name}`
+}
+
+function inPlaylist(track) {
+  return playlist.has(trackKey(track))
+}
+
+function togglePlaylist(track) {
+  playlist.toggle({ ...track, id: trackKey(track) })
 }
 
 function trendSymbol(trend) {
@@ -222,11 +207,6 @@ function switchCategory(value) {
 }
 
 onMounted(loadChart)
-
-onBeforeUnmount(() => {
-  ytPlayer?.destroy?.()
-  ytPlayer = null
-})
 </script>
 
 <style lang="scss" scoped>
@@ -439,6 +419,35 @@ onBeforeUnmount(() => {
 
   &__info {
     min-width: 0;
+    flex: 1;
+  }
+
+  &__add {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    @include flex-center;
+    font-family: $font-sans;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+    color: $primary;
+    border: 1.5px solid $primary;
+    border-radius: 50%;
+    background: $white;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+
+    &:hover {
+      background: $primary;
+      color: $white;
+    }
+
+    &--added {
+      background: $primary;
+      color: $white;
+      font-size: 0.9rem;
+    }
   }
 
   &__title {

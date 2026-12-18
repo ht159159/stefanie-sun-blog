@@ -61,6 +61,21 @@ export default {
   ytChart: {
     title: 'YouTube Trending Music Videos'
   },
+  playlist: {
+    title: 'My Playlist',
+    count: '{n} tracks',
+    empty: 'Your playlist is empty. Pick some songs from the chart!',
+    goChart: 'Go to Chart Play',
+    playAll: 'Play All',
+    clear: 'Clear',
+    clearConfirm: 'Clear the whole playlist?',
+    selectPrompt: 'Click a track on the left, or press "Play All"',
+    addTo: 'Add to playlist',
+    removeFrom: 'Remove from playlist',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    remove: 'Remove'
+  },
   join: {
     title: 'Join the Official Stefanie Sun Fan Club',
     desc: 'Subscribe to the latest music news, concert updates, and exclusive content. Be the first to know about everything.',

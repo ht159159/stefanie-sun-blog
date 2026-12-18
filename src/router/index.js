@@ -8,7 +8,8 @@ const routes = [
   { path: '/picture', name: 'picture', component: () => import('@/views/PictureView.vue') },
   { path: '/yt-chart', name: 'ytChart', component: () => import('@/views/YtChartView.vue') },
   { path: '/combo-chart', name: 'comboChart', component: () => import('@/views/ComboChartView.vue') },
-  { path: '/join', name: 'join', component: () => import('@/views/JoinView.vue') }
+  { path: '/playlist', name: 'playlist', component: () => import('@/views/PlaylistView.vue') },
+  { path: '/join',name: 'join', component: () => import('@/views/JoinView.vue') }
 ]
 
 const router = createRouter({

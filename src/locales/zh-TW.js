@@ -61,6 +61,21 @@ export default {
   ytChart: {
     title: 'YouTube 熱門音樂影片'
   },
+  playlist: {
+    title: '我的播放清單',
+    count: '共 {n} 首',
+    empty: '播放清單還是空的，去排行榜挑幾首歌加進來吧！',
+    goChart: '前往 Chart Play',
+    playAll: '全部播放',
+    clear: '清空清單',
+    clearConfirm: '確定要清空整份播放清單嗎？',
+    selectPrompt: '點左邊的歌開始播放，或按「全部播放」',
+    addTo: '加入播放清單',
+    removeFrom: '從播放清單移除',
+    moveUp: '上移',
+    moveDown: '下移',
+    remove: '移除'
+  },
   join: {
     title: '加入孫燕姿官方粉絲團',
     desc: '訂閱最新音樂資訊、演唱會消息與獨家內容，第一時間掌握所有動態。',

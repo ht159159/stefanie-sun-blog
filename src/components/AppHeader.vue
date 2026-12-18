@@ -8,6 +8,7 @@
       <nav class="header__nav">
         <RouterLink v-for="item in navItems" :key="item.name" :to="item.path" class="nav-link">
           {{ item.label }}
+          <span v-if="item.name === 'playlist' && playlist.count" class="nav-badge">{{ playlist.count }}</span>
         </RouterLink>
       </nav>
 
@@ -44,7 +45,10 @@
         :to="item.path"
         class="nav-link"
         @click="menuOpen = false"
-      >{{ item.label }}</RouterLink>
+      >
+        {{ item.label }}
+        <span v-if="item.name === 'playlist' && playlist.count" class="nav-badge">{{ playlist.count }}</span>
+      </RouterLink>
       <div class="mobile-lang-divider"></div>
       <button
         class="nav-link mobile-lang-btn"
@@ -64,9 +68,13 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { i18n } from '@/i18n'
+import { usePlaylistStore } from '@/stores/playlist'
+
+const playlist = usePlaylistStore()
 
 const navItems = [
   { name: 'comboChart', label: 'Chart Play', path: '/combo-chart' },
+  { name: 'playlist', label: 'Playlist', path: '/playlist' },
   { name: 'about', label: 'About', path: '/about' },
   { name: 'music', label: 'Music', path: '/music' },
   { name: 'picture', label: 'Picture', path: '/picture' },
@@ -354,5 +362,21 @@ onUnmounted(() => {
   &.router-link-active::after {
     width: 100%;
   }
+}
+
+.nav-badge {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border-radius: 9px;
+  background: $primary;
+  color: $white;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  vertical-align: middle;
 }
 </style>
