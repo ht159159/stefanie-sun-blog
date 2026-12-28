@@ -3,7 +3,10 @@
 
 import { fetchChartData } from './kkbox.js'
 import { searchVideoId } from './youtube.js'
-import { redis, secondsUntilNextMidnightTaipei } from './redis.js'
+import { getRedis, secondsUntilNextMidnightTaipei } from './redis.js'
+
+// 有歌配對 MV 失敗（多半是 quota 用完）時只短暫快取，額度恢復後能自動補上，不會整天都沒有 MV
+const PARTIAL_FAILURE_TTL_SECONDS = 10 * 60
 
 const CHART_TITLES = {
   single: {
@@ -25,6 +28,7 @@ export async function fetchComboChartData(chartType = 'single', category = 'mand
   const chartTitle = CHART_TITLES[chartType]?.[category]
   if (!chartTitle) throw new Error(`不支援的分類：${chartType}/${category}`)
 
+  const redis = getRedis()
   const cacheKey = `combo:${territory}:${chartType}:${category}`
   if (redis) {
     const cached = await redis.get(cacheKey)
@@ -53,7 +57,13 @@ export async function fetchComboChartData(chartType = 'single', category = 'mand
     tracks
   }
 
-  if (redis) await redis.set(cacheKey, result, { ex: secondsUntilNextMidnightTaipei() })
+  if (redis) {
+    const hasFailure = tracks.some((t) => t.videoIdError)
+    const ttl = hasFailure
+      ? Math.min(PARTIAL_FAILURE_TTL_SECONDS, secondsUntilNextMidnightTaipei())
+      : secondsUntilNextMidnightTaipei()
+    await redis.set(cacheKey, result, { ex: ttl })
+  }
 
   return result
 }

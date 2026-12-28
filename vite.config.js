@@ -94,13 +94,20 @@ function comboChartApi() {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  process.env.KKBOX_CLIENT_ID = env.KKBOX_CLIENT_ID
-  process.env.KKBOX_CLIENT_SECRET = env.KKBOX_CLIENT_SECRET
-  process.env.YOUTUBE_API_KEY = env.YOUTUBE_API_KEY
-  process.env.UPSTASH_REDIS_REST_URL = env.UPSTASH_REDIS_REST_URL
-  process.env.UPSTASH_REDIS_REST_TOKEN = env.UPSTASH_REDIS_REST_TOKEN
-  process.env.KV_REST_API_URL = env.KV_REST_API_URL
-  process.env.KV_REST_API_TOKEN = env.KV_REST_API_TOKEN
+  // 只寫入有值的變數：對 process.env 指派 undefined 會變成字串 "undefined"，
+  // 導致 redis.js 誤以為 UPSTASH_REDIS_REST_URL 有設定而不改用 KV_REST_API_URL
+  const keys = [
+    'KKBOX_CLIENT_ID',
+    'KKBOX_CLIENT_SECRET',
+    'YOUTUBE_API_KEY',
+    'UPSTASH_REDIS_REST_URL',
+    'UPSTASH_REDIS_REST_TOKEN',
+    'KV_REST_API_URL',
+    'KV_REST_API_TOKEN'
+  ]
+  for (const key of keys) {
+    if (env[key]) process.env[key] = env[key]
+  }
 
   return {
     plugins: [vue(), kkboxChartsApi(), ytChartApi(), comboChartApi()],

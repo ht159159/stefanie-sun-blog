@@ -7,7 +7,8 @@ export default async function handler(req, res) {
   try {
     const territory = req.query.territory || 'TW'
     const data = await fetchChartData(territory)
-    res.setHeader('Cache-Control', 'no-store')
+    // 讓 Vercel CDN 快取 10 分鐘，重複請求不必再跑 function；過期後先回舊資料、背景更新
+    res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=300')
     res.status(200).json(data)
   } catch (err) {
     res.status(502).json({ error: err.message })

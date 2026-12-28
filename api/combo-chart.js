@@ -9,7 +9,12 @@ export default async function handler(req, res) {
     const category = req.query.category || 'mandarin'
     const territory = req.query.territory || 'TW'
     const data = await fetchComboChartData(chartType, category, territory)
-    res.setHeader('Cache-Control', 'no-store')
+    // 讓 Vercel CDN 快取 10 分鐘，重複請求不必再跑 function；有歌配對失敗時只快取 1 分鐘，額度恢復後能盡快補上 MV
+    const hasFailure = data.tracks.some((t) => t.videoIdError)
+    res.setHeader(
+      'Cache-Control',
+      hasFailure ? 's-maxage=60' : 's-maxage=600, stale-while-revalidate=300'
+    )
     res.status(200).json(data)
   } catch (err) {
     res.status(502).json({ error: err.message })
