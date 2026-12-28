@@ -103,7 +103,8 @@ async function playTrack(track) {
 function playNext() {
   const list = playlist.tracks
   const index = list.findIndex((t) => t.id === currentId.value)
-  const next = index === -1 ? null : list[index + 1]
+  // 最後一首播完回到第一首，無限循環
+  const next = index === -1 ? null : list[index + 1] ?? list[0]
   if (next) playTrack(next)
 }
 
@@ -113,10 +114,10 @@ function playAll() {
 
 function removeTrack(id) {
   if (id === currentId.value) {
-    // 刪掉正在播的歌：直接接下一首，沒有下一首就停止
+    // 刪掉正在播的歌：直接接下一首；刪的是最後一首就回到第一首（跟循環播放一致），清單刪空才停止
     const list = playlist.tracks
     const index = list.findIndex((t) => t.id === id)
-    const next = list[index + 1] ?? null
+    const next = list[index + 1] ?? (list.length > 1 ? list[0] : null)
     playlist.remove(id)
     if (next) playTrack(next)
     else {

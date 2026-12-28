@@ -111,7 +111,10 @@ function playNext() {
   const tracks = chartData.value?.tracks
   if (!tracks || !selectedTrack.value) return
   const currentIndex = tracks.findIndex((t) => t.rank === selectedTrack.value.rank)
-  const next = tracks.slice(currentIndex + 1).find((t) => t.videoId)
+  // 往後找下一首有 MV 的歌，找不到（已是最後一首）就回到榜首第一首有 MV 的，無限循環
+  const next =
+    tracks.slice(currentIndex + 1).find((t) => t.videoId) ??
+    tracks.find((t) => t.videoId)
   if (next) playTrack(next)
 }
 

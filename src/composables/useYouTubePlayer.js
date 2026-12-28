@@ -37,13 +37,29 @@ export function useYouTubePlayer(elementId, { onEnded } = {}) {
     })
   }
 
+  // 播放器容器若被 v-if 拿掉再重建（例如切換分頁時的 loading 狀態），舊 player 的 iframe 會脫離 DOM，
+  // 此時 loadVideoById 仍可呼叫但畫面上看不到任何東西，必須重新建立 player
+  function isAttached() {
+    try {
+      return !!player?.getIframe?.()?.isConnected
+    } catch {
+      return false
+    }
+  }
+
   async function play(videoId) {
     if (!videoId) return
-    if (player && typeof player.loadVideoById === 'function') {
+    if (isAttached() && typeof player.loadVideoById === 'function') {
       player.loadVideoById(videoId)
-    } else {
-      await init(videoId)
+      return
     }
+    try {
+      player?.destroy?.()
+    } catch {
+      // 舊 iframe 已脫離 DOM 時 destroy 可能會丟錯，忽略
+    }
+    player = null
+    await init(videoId)
   }
 
   function stop() {
