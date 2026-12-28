@@ -18,7 +18,7 @@
             :key="video.rank"
             class="chart-item"
             :class="{ 'chart-item--active': selectedVideo?.videoId === video.videoId }"
-            @click="selectedVideo = video"
+            @click="playVideo(video)"
           >
             <span class="chart-item__rank">{{ video.rank }}</span>
             <span class="chart-item__thumb">
@@ -34,15 +34,10 @@
 
         <div class="chart-player">
           <div class="chart-player__frame">
-            <iframe
-              v-if="selectedVideo"
-              :key="selectedVideo.videoId"
-              :src="`https://www.youtube.com/embed/${selectedVideo.videoId}?autoplay=1`"
-              title="YouTube video player"
-              frameborder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen
-            ></iframe>
+            <div v-show="selectedVideo" class="chart-player__yt-wrap">
+              <div id="yt-chart-player"></div>
+            </div>
+            <div v-if="!selectedVideo" class="chart-player__empty">{{ $t('chart.selectPrompt') }}</div>
           </div>
           <p v-if="selectedVideo" class="chart-player__title">{{ selectedVideo.title }}</p>
           <a v-if="selectedVideo" :href="selectedVideo.url" target="_blank" rel="noopener" class="chart-player__link">
@@ -56,18 +51,31 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useYouTubePlayer } from '@/composables/useYouTubePlayer'
+
+// 用共用的 useYouTubePlayer，才會跟側邊欄播放器互相暫停，不會同時出聲
+const player = useYouTubePlayer('yt-chart-player')
 
 const chartData = ref(null)
 const loading = ref(true)
 const error = ref(null)
 const selectedVideo = ref(null)
 
+async function playVideo(video) {
+  if (!video?.videoId) return
+  selectedVideo.value = video
+  await player.play(video.videoId)
+}
+
 onMounted(async () => {
   try {
     const res = await fetch('/api/yt-chart')
     if (!res.ok) throw new Error((await res.json()).error ?? res.statusText)
     chartData.value = await res.json()
-    selectedVideo.value = chartData.value.videos[0] ?? null
+    loading.value = false
+    // 側邊欄正在播我的播放清單時不自動播放，跟 Chart Play 一致
+    const first = chartData.value.videos[0] ?? null
+    if (first && !player.isOtherPlaying()) await playVideo(first)
   } catch (err) {
     error.value = err.message
   } finally {
@@ -237,14 +245,30 @@ onMounted(async () => {
     padding-top: 56.25%;
     background: $black;
     overflow: hidden;
+  }
 
-    iframe {
+  // iframe 由 YouTube IFrame API 動態產生，scoped 樣式要用 :deep 才套得到
+  &__yt-wrap {
+    position: absolute;
+    inset: 0;
+
+    :deep(iframe) {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       border: 0;
     }
+  }
+
+  &__empty {
+    position: absolute;
+    inset: 0;
+    @include flex-center;
+    color: rgba($white, 0.6);
+    font-size: 0.85rem;
+    text-align: center;
+    padding: 0 24px;
   }
 
   &__title {

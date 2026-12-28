@@ -79,13 +79,22 @@ Vue 3 + Vite 專案。
   - 若沒有設定這兩個環境變數，`searchVideoId()` 會直接跳過快取、每次都打 API，不會噴錯，但等於沒有快取效果
 - 這個功能同時需要 `KKBOX_CLIENT_ID`、`KKBOX_CLIENT_SECRET`、`YOUTUBE_API_KEY` 三組環境變數都設定好才能動
 
-## 播放清單（獨立頁面 `/playlist`）
+## 播放清單（側邊欄 + 獨立頁面 `/playlist`）
 
-- 純前端功能，不需要後端或環境變數：在 `/combo-chart` 每首有 MV 的歌右側按「＋」加入，再按一次（✓）移除；`/playlist` 依序播放，播完自動接下一首
+- 純前端功能，不需要後端或環境變數：在 `/combo-chart` 每首有 MV 的歌右側按「＋」加入，再按一次（✓）移除
+- 播放方式：每一頁右側都有把手，點開滑出側邊欄播放；`/playlist` 頁控制的是**同一個**播放器，兩邊狀態永遠一致，換頁音樂不中斷
+- 循環播放：最後一首播完回到第一首（Chart Play 與我的播放清單都是）；刪除正在播的歌會接下一首，刪的是最後一首就回到第一首，清單刪空才停止
 - 架構:
-  - `src/stores/playlist.js` — Pinia Setup Store：`tracks`（`{ id, name, artist, cover, videoId }`）、`count` / `isEmpty` / `has(id)`、`add` / `remove` / `toggle` / `moveUp` / `moveDown` / `clear`；用 `watch` deep 寫入 localStorage（key: `playlist`），store 建立時讀回
+  - `src/stores/playlist.js` — 清單資料。Pinia Setup Store：`tracks`（`{ id, name, artist, cover, videoId }`）、`count` / `isEmpty` / `has(id)`、`add` / `remove` / `toggle` / `moveUp` / `moveDown` / `clear`；用 `watch` deep 寫入 localStorage（key: `playlist`），store 建立時讀回
   - 歌曲 `id` 沿用 combo-chart 的 `trackKey()`（KKBOX url，沒有則 `歌手::歌名`），同一首歌不會重複加入
-  - `src/composables/useYouTubePlayer.js` — 共用 YouTube IFrame 播放器（載入 API、建立 player、`play(videoId)` / `stop()`、`onEnded` callback、元件卸載自動 destroy），`ComboChartView` 和 `PlaylistView` 都用它
-  - `src/views/PlaylistView.vue` — 左清單（上移 / 下移 / 移除）右播放器；刪除正在播的歌會直接接下一首
+  - `src/stores/player.js` — 播放狀態，側邊欄與 `/playlist` 頁共用：`currentId` / `currentTrack` / `playing`、`playTrack` / `playNext` / `playPrev` / `playAll` / `togglePause` / `stop` / `removeTrack` / `clear`，以及側邊欄開關 `drawerOpen`。本身不建立播放器，由 `PlaylistDrawer` 呼叫 `attach()` 把 `useYouTubePlayer()` 的回傳值註冊進來
+  - `src/components/PlaylistDrawer.vue` — 放在 `App.vue` 的 `RouterView` 外面，全站唯一的「我的播放清單」播放器（`#drawer-player`）在這裡。Esc／遮罩／✕ 關閉
+  - `src/views/PlaylistView.vue` — 左清單（上移 / 下移 / 移除）＋右「正在播放」卡片（封面、播放中／已暫停、⏮ ⏯ ⏭、「看影片」打開側邊欄），**沒有自己的 iframe**
+  - `src/composables/useYouTubePlayer.js` — 共用 YouTube IFrame 播放器：`play(videoId)` / `stop()` / `pause()` / `resume()`、`playing` ref、`onEnded` callback、`isOtherPlaying()`；元件卸載自動 destroy。`ComboChartView`、`YtChartView`、`PlaylistDrawer` 都用它。**新增任何播放 YouTube 的頁面都要用這個 composable，不要直接寫 `<iframe>`**，否則不會跟其他播放器互相暫停
   - `AppHeader.vue` 導覽列的 Playlist 旁用 badge 顯示曲數（桌機 + 手機選單）
-- 文字在 `locales/*.js` 的 `playlist` 區塊
+- 多個播放器的協調（`useYouTubePlayer.js` 模組層級的 `instances` Set）：任一播放器開始播放，就暫停其他所有播放器，避免同時出聲；Chart Play 與 YT Chart 載入榜單時若 `isOtherPlaying()`（側邊欄正在播）就不自動播放第一首
+- 踩過的坑，修改時注意:
+  - **側邊欄收合只能用 CSS transform／visibility，不能用 `v-if`**：播放器 iframe 必須一直留在 DOM，關起來音樂才會繼續播
+  - **同一個 iframe 不能搬到另一個位置**：搬動 DOM 會讓 iframe 重新載入、音樂中斷，這也是 `/playlist` 頁改用卡片控制側邊欄播放器、而不是把影片搬過去的原因
+  - 頁面播放器容器若被 `v-if` 拿掉再重建（例如切換分頁時的 loading 狀態），舊 player 的 iframe 會脫離 DOM；`play()` 會用 `getIframe().isConnected` 偵測並自動重建 player，別拿掉這個檢查
+- 文字在 `locales/*.js` 的 `playlist`、`drawer`、`nowPlaying` 區塊
