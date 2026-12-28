@@ -19,7 +19,7 @@
 
       <template v-else>
         <div class="actions">
-          <button class="btn btn--primary" @click="playAll">▶ {{ $t('playlist.playAll') }}</button>
+          <button class="btn btn--primary" @click="player.playAll()">▶ {{ $t('playlist.playAll') }}</button>
           <button class="btn" @click="clearAll">{{ $t('playlist.clear') }}</button>
         </div>
 
@@ -29,8 +29,8 @@
               v-for="(track, index) in playlist.tracks"
               :key="track.id"
               class="chart-item"
-              :class="{ 'chart-item--active': currentId === track.id }"
-              @click="playTrack(track)"
+              :class="{ 'chart-item--active': player.currentId === track.id }"
+              @click="player.playTrack(track)"
             >
               <span class="chart-item__rank">{{ index + 1 }}</span>
               <span class="chart-item__thumb">
@@ -59,20 +59,38 @@
                   class="op-btn op-btn--danger"
                   :title="$t('playlist.remove')"
                   :aria-label="$t('playlist.remove')"
-                  @click="removeTrack(track.id)"
+                  @click="player.removeTrack(track.id)"
                 >✕</button>
               </div>
             </li>
           </ol>
 
-          <div class="chart-player">
-            <div class="chart-player__frame">
-              <div v-show="currentTrack" class="chart-player__yt-wrap">
-                <div id="playlist-player"></div>
-              </div>
-              <div v-if="!currentTrack" class="chart-player__empty">{{ $t('playlist.selectPrompt') }}</div>
+          <!-- 正在播放卡片：控制側邊欄的全站播放器，不另外建 iframe -->
+          <div class="now-playing">
+            <div class="now-playing__cover">
+              <img v-if="player.currentTrack" :src="player.currentTrack.cover" :alt="player.currentTrack.name" />
+              <div v-else class="now-playing__empty">{{ $t('playlist.selectPrompt') }}</div>
+              <span v-if="player.currentTrack" class="now-playing__badge" :class="{ 'now-playing__badge--paused': !player.playing }">
+                {{ player.playing ? $t('nowPlaying.playing') : $t('nowPlaying.paused') }}
+              </span>
             </div>
-            <p v-if="currentTrack" class="chart-player__title">{{ currentTrack.name }} — {{ currentTrack.artist }}</p>
+            <p v-if="player.currentTrack" class="now-playing__title">{{ player.currentTrack.name }}</p>
+            <p v-if="player.currentTrack" class="now-playing__artist">{{ player.currentTrack.artist }}</p>
+
+            <div class="now-playing__controls">
+              <button class="ctrl-btn" :title="$t('nowPlaying.prev')" :aria-label="$t('nowPlaying.prev')" @click="player.playPrev()">⏮</button>
+              <button
+                class="ctrl-btn ctrl-btn--main"
+                :title="player.playing ? $t('nowPlaying.pause') : $t('nowPlaying.play')"
+                :aria-label="player.playing ? $t('nowPlaying.pause') : $t('nowPlaying.play')"
+                @click="player.togglePause()"
+              >{{ player.playing ? '⏸' : '▶' }}</button>
+              <button class="ctrl-btn" :title="$t('nowPlaying.next')" :aria-label="$t('nowPlaying.next')" @click="player.playNext()">⏭</button>
+            </div>
+
+            <button v-if="player.currentTrack" class="now-playing__video" @click="player.drawerOpen = true">
+              🎬 {{ $t('nowPlaying.watchVideo') }}
+            </button>
           </div>
         </div>
       </template>
@@ -81,59 +99,20 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { usePlaylistStore } from '@/stores/playlist'
-import { useYouTubePlayer } from '@/composables/useYouTubePlayer'
+import { usePlayerStore } from '@/stores/player'
 
+// 這頁沒有自己的播放器：播放狀態與操作都在 player store，實際播放的是側邊欄那個全站唯一的播放器，
+// 所以這頁和側邊欄的「正在播哪首／播放中或暫停」永遠一致，換頁也不會中斷
 const { t } = useI18n()
 const playlist = usePlaylistStore()
-const player = useYouTubePlayer('playlist-player', { onEnded: playNext })
-
-const currentId = ref(null)
-const currentTrack = computed(() => playlist.tracks.find((t) => t.id === currentId.value) ?? null)
-
-async function playTrack(track) {
-  if (!track?.videoId) return
-  currentId.value = track.id
-  await player.play(track.videoId)
-}
-
-function playNext() {
-  const list = playlist.tracks
-  const index = list.findIndex((t) => t.id === currentId.value)
-  // 最後一首播完回到第一首，無限循環
-  const next = index === -1 ? null : list[index + 1] ?? list[0]
-  if (next) playTrack(next)
-}
-
-function playAll() {
-  if (playlist.tracks.length) playTrack(playlist.tracks[0])
-}
-
-function removeTrack(id) {
-  if (id === currentId.value) {
-    // 刪掉正在播的歌：直接接下一首；刪的是最後一首就回到第一首（跟循環播放一致），清單刪空才停止
-    const list = playlist.tracks
-    const index = list.findIndex((t) => t.id === id)
-    const next = list[index + 1] ?? (list.length > 1 ? list[0] : null)
-    playlist.remove(id)
-    if (next) playTrack(next)
-    else {
-      player.stop()
-      currentId.value = null
-    }
-    return
-  }
-  playlist.remove(id)
-}
+const player = usePlayerStore()
 
 function clearAll() {
   if (!window.confirm(t('playlist.clearConfirm'))) return
-  player.stop()
-  currentId.value = null
-  playlist.clear()
+  player.clear()
 }
 </script>
 
@@ -367,9 +346,10 @@ function clearAll() {
   }
 }
 
-.chart-player {
+.now-playing {
   position: sticky;
   top: calc($header-height + 24px);
+  text-align: center;
 
   @include respond-to(tablet) {
     position: static;
@@ -377,24 +357,22 @@ function clearAll() {
     margin-bottom: 24px;
   }
 
-  &__frame {
+  &__cover {
     position: relative;
     width: 100%;
-    padding-top: 56.25%;
+    aspect-ratio: 1;
     background: $black;
     overflow: hidden;
-  }
 
-  &__yt-wrap {
-    position: absolute;
-    inset: 0;
+    @include respond-to(tablet) {
+      max-width: 320px;
+      margin: 0 auto;
+    }
 
-    :deep(iframe) {
-      position: absolute;
-      inset: 0;
+    img {
       width: 100%;
       height: 100%;
-      border: 0;
+      object-fit: cover;
     }
   }
 
@@ -402,18 +380,99 @@ function clearAll() {
     position: absolute;
     inset: 0;
     @include flex-center;
-    color: rgba($white, 0.6);
-    font-size: 0.85rem;
-    text-align: center;
     padding: 0 24px;
+    font-size: 0.85rem;
+    color: rgba($white, 0.6);
+  }
+
+  &__badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 2px 10px;
+    font-family: $font-sans;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: $white;
+    background: $primary;
+    border-radius: 12px;
+
+    &--paused {
+      background: rgba($black, 0.6);
+    }
   }
 
   &__title {
-    margin-top: 12px;
+    margin-top: 16px;
     font-family: $font-sans;
-    font-size: 0.95rem;
+    font-size: 1.1rem;
     font-weight: 700;
     color: $text-dark;
+  }
+
+  &__artist {
+    margin-top: 4px;
+    font-size: 0.9rem;
+    color: $text-body;
+  }
+
+  &__controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  &__video {
+    margin-top: 16px;
+    padding: 6px 16px;
+    font-family: $font-sans;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: $primary;
+    background: none;
+    border: 1px solid $primary;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+
+    &:hover {
+      color: $white;
+      background: $primary;
+    }
+  }
+}
+
+.ctrl-btn {
+  width: 44px;
+  height: 44px;
+  @include flex-center;
+  font-size: 1.1rem;
+  color: $text-dark;
+  background: $white;
+  border: 1px solid rgba($black, 0.15);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+
+  &:hover {
+    color: $primary;
+    border-color: $primary;
+  }
+
+  &--main {
+    width: 56px;
+    height: 56px;
+    font-size: 1.3rem;
+    color: $white;
+    background: $primary;
+    border-color: $primary;
+
+    &:hover {
+      color: $white;
+      background: $primary-dark;
+      border-color: $primary-dark;
+    }
   }
 }
 </style>

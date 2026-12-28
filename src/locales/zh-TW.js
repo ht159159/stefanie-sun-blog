@@ -76,6 +76,21 @@ export default {
     moveDown: '下移',
     remove: '移除'
   },
+  drawer: {
+    open: '開啟播放清單',
+    close: '關閉播放清單',
+    selectPrompt: '點下方的歌開始播放',
+    goPlaylist: '前往播放清單頁'
+  },
+  nowPlaying: {
+    playing: '播放中',
+    paused: '已暫停',
+    play: '播放',
+    pause: '暫停',
+    prev: '上一首',
+    next: '下一首',
+    watchVideo: '看影片'
+  },
   join: {
     title: '加入孫燕姿官方粉絲團',
     desc: '訂閱最新音樂資訊、演唱會消息與獨家內容，第一時間掌握所有動態。',

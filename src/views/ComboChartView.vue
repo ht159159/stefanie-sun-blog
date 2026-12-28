@@ -187,8 +187,9 @@ async function loadChart() {
     chartData.value = await res.json()
     loading.value = false
     logVideoIdErrors(chartData.value.tracks)
+    // 側邊欄正在播我的播放清單時不自動播放，避免把正在聽的歌暫停掉
     const firstPlayable = chartData.value.tracks.find((t) => t.videoId) ?? null
-    if (firstPlayable) await playTrack(firstPlayable)
+    if (firstPlayable && !player.isOtherPlaying()) await playTrack(firstPlayable)
     computeTrends(chartData.value.tracks)
   } catch (err) {
     error.value = err.message

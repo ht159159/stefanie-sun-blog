@@ -76,6 +76,21 @@ export default {
     moveDown: 'Move down',
     remove: 'Remove'
   },
+  drawer: {
+    open: 'Open playlist',
+    close: 'Close playlist',
+    selectPrompt: 'Click a track below to start playing',
+    goPlaylist: 'Go to playlist page'
+  },
+  nowPlaying: {
+    playing: 'Playing',
+    paused: 'Paused',
+    play: 'Play',
+    pause: 'Pause',
+    prev: 'Previous',
+    next: 'Next',
+    watchVideo: 'Watch video'
+  },
   join: {
     title: 'Join the Official Stefanie Sun Fan Club',
     desc: 'Subscribe to the latest music news, concert updates, and exclusive content. Be the first to know about everything.',

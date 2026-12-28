@@ -1,6 +1,9 @@
-import { nextTick, onBeforeUnmount } from 'vue'
+import { ref, nextTick, onBeforeUnmount } from 'vue'
 
 let youTubeAPIPromise = null
+
+// 全站所有播放器實例：任何一個開始播放，就暫停其他的，避免側邊欄播放器和頁面播放器同時出聲
+const instances = new Set()
 
 function loadYouTubeIframeAPI() {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT)
@@ -22,6 +25,19 @@ function loadYouTubeIframeAPI() {
 // 元件卸載時自動 destroy
 export function useYouTubePlayer(elementId, { onEnded } = {}) {
   let player = null
+  const playing = ref(false)
+
+  const self = {
+    playing,
+    pause() {
+      try {
+        player?.pauseVideo?.()
+      } catch {
+        // iframe 已被移除時忽略
+      }
+    }
+  }
+  instances.add(self)
 
   async function init(videoId) {
     const YT = await loadYouTubeIframeAPI()
@@ -31,6 +47,10 @@ export function useYouTubePlayer(elementId, { onEnded } = {}) {
       playerVars: { autoplay: 1 },
       events: {
         onStateChange(event) {
+          playing.value = event.data === YT.PlayerState.PLAYING
+          if (event.data === YT.PlayerState.PLAYING) {
+            instances.forEach((other) => other !== self && other.pause())
+          }
           if (event.data === YT.PlayerState.ENDED) onEnded?.()
         }
       }
@@ -68,9 +88,11 @@ export function useYouTubePlayer(elementId, { onEnded } = {}) {
     } catch {
       // iframe 已被移除時忽略
     }
+    playing.value = false
   }
 
   onBeforeUnmount(() => {
+    instances.delete(self)
     try {
       player?.destroy?.()
     } catch {
@@ -79,5 +101,22 @@ export function useYouTubePlayer(elementId, { onEnded } = {}) {
     player = null
   })
 
-  return { play, stop }
+  // 是否有「別的」播放器正在播（例如側邊欄的播放清單），讓頁面決定要不要自動播放
+  function isOtherPlaying() {
+    return [...instances].some((other) => other !== self && other.playing.value)
+  }
+
+  function pause() {
+    self.pause()
+  }
+
+  function resume() {
+    try {
+      player?.playVideo?.()
+    } catch {
+      // iframe 已被移除時忽略
+    }
+  }
+
+  return { play, stop, pause, resume, playing, isOtherPlaying }
 }
