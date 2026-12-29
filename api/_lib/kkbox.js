@@ -35,6 +35,11 @@ async function getChartTracks(accessToken, playlistId, territory) {
   return res.json()
 }
 
+// KKBOX API 只給專輯歌手、沒有單曲演唱者，合輯會是「Various Artists」；改用專輯名，顯示與搜尋 MV 都比較準
+function getArtistLabel(album) {
+  return /^various artists$/i.test(album.artist.name.trim()) ? album.name : album.artist.name
+}
+
 export async function fetchChartData(territory = 'TW', chartTitle = CHART_TITLE) {
   const accessToken = await getAccessToken()
   const charts = await getCharts(accessToken, territory)
@@ -49,7 +54,7 @@ export async function fetchChartData(territory = 'TW', chartTitle = CHART_TITLE)
     tracks: tracks.data.slice(0, TRACK_LIMIT).map((track, i) => ({
       rank: i + 1,
       name: track.name,
-      artist: track.album.artist.name,
+      artist: getArtistLabel(track.album),
       cover: track.album.images.find((img) => img.width === 300)?.url ?? track.album.images[0]?.url,
       url: track.url
     }))

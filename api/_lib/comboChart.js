@@ -29,7 +29,8 @@ export async function fetchComboChartData(chartType = 'single', category = 'mand
   if (!chartTitle) throw new Error(`不支援的分類：${chartType}/${category}`)
 
   const redis = getRedis()
-  const cacheKey = `combo:${territory}:${chartType}:${category}`
+  // 快取內容的格式或配對規則有改時，把版本號加 1，舊快取就不會再被讀到
+  const cacheKey = `combo:v2:${territory}:${chartType}:${category}`
   if (redis) {
     const cached = await redis.get(cacheKey)
     if (cached) return cached

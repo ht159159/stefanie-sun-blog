@@ -71,12 +71,13 @@ Vue 3 + Vite 專案。
   - `vite.config.js` 的 `comboChartApi` plugin — 本機 dev 對應路由
   - `src/views/ComboChartView.vue` — 兩層分頁切換 + 左清單右播放器（跟 `/yt-chart` 同一套播放器 UI），某首歌若找不到對應 MV（`videoId` 為 `null`）該項目會顯示「找不到對應 MV」且不能點
 - **quota 注意**：`search.list` 每次呼叫要花 **100 units**（`videos.list` 只要 1 unit），一份榜單 10 首歌 = 每次刷新約 1000 units，免費額度一天 10,000 units 大約能刷新 10 次。`searchVideoId()` 的快取已改用 **Upstash Redis**（TTL 24 小時），跨 Serverless Function 執行個體、跨冷啟動都共用同一份快取，不會像記憶體快取那樣每次冷啟動就重置
-  - 快取層級：`yt:search:*` 單首搜尋 24 小時；`combo:*` 整份榜單到台北午夜（有歌配對失敗時只存 10 分鐘）；`yt:chart:*` 熱門影片榜 1 小時；三支 API 另外有 Vercel CDN `s-maxage` 快取
+  - 快取層級：`yt:search:*` 單首搜尋 24 小時；`combo:v2:*` 整份榜單到台北午夜（有歌配對失敗時只存 10 分鐘）；`yt:chart:*` 熱門影片榜 1 小時；三支 API 另外有 Vercel CDN `s-maxage` 快取
   - `api/_lib/redis.js` 用 `getRedis()` 在第一次呼叫時才建立 client，**不要改回 import 時建立**：`vite.config.js` 會先 import 再寫入 `process.env`，import 時建立會讓本機 dev 完全沒有快取
   - 需要的環境變數：`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`（或透過 Vercel Marketplace 安裝時可能是舊版命名 `KV_REST_API_URL` / `KV_REST_API_TOKEN`，程式碼兩種都支援）
   - 安裝方式：Vercel 專案 → Storage 或 Marketplace → 搜尋「Upstash」→ Install → 選 Redis → Connect 到這個專案，會自動寫入對應環境變數（Production / Preview / Development）
   - 本機開發：從 Vercel Dashboard 複製這兩組 key 貼到專案根目錄 `.env`，或用 `vercel env pull .env` 拉下來
   - 若沒有設定這兩個環境變數，`searchVideoId()` 會直接跳過快取、每次都打 API，不會噴錯，但等於沒有快取效果
+- **合輯的歌手**：KKBOX API 只有專輯歌手（`track.album.artist`），沒有單曲演唱者，合輯會拿到「Various Artists」。`kkbox.js` 的 `getArtistLabel()` 遇到這種情況改用專輯名，顯示與 MV 搜尋都用它
 - 這個功能同時需要 `KKBOX_CLIENT_ID`、`KKBOX_CLIENT_SECRET`、`YOUTUBE_API_KEY` 三組環境變數都設定好才能動
 
 ## 播放清單（側邊欄 + 獨立頁面 `/playlist`）
