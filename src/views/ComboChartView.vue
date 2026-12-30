@@ -60,7 +60,16 @@
             </span>
             <div class="chart-item__info">
               <span class="chart-item__title">{{ track.name }}</span>
-              <p class="chart-item__artist">{{ track.artist }}</p>
+              <p class="chart-item__artist">
+                <!-- .stop：點歌手名只跳到歌手頁，不觸發整列的播放 -->
+                <RouterLink
+                  v-if="track.artistId"
+                  class="chart-item__artist-link"
+                  :to="{ name: 'artist', params: { id: track.artistId } }"
+                  @click.stop
+                >{{ track.artist }}</RouterLink>
+                <template v-else>{{ track.artist }}</template>
+              </p>
               <p v-if="!track.videoId" class="chart-item__no-video">{{ $t('chart.noVideo') }}</p>
             </div>
             <button
@@ -89,7 +98,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useYouTubePlayer } from '@/composables/useYouTubePlayer'
 import { usePlaylistStore } from '@/stores/playlist'
 
@@ -99,8 +109,11 @@ const player = useYouTubePlayer('combo-chart-player', { onEnded: playNext })
 const chartTypeTabs = ['new', 'single']
 const categoryTabs = ['mandarin', 'western', 'japanese', 'korean']
 
-const chartType = ref('new')
-const category = ref('mandarin')
+// 分類記在網址 query（?type=single&lang=western），從歌手頁返回或重新整理時才會停在原本的分類
+const route = useRoute()
+const router = useRouter()
+const chartType = computed(() => (chartTypeTabs.includes(route.query.type) ? route.query.type : 'new'))
+const category = computed(() => (categoryTabs.includes(route.query.lang) ? route.query.lang : 'mandarin'))
 const chartData = ref(null)
 const loading = ref(true)
 const error = ref(null)
@@ -177,40 +190,55 @@ function logVideoIdErrors(tracks) {
   })
 }
 
+let loadId = 0
+
 async function loadChart() {
+  const currentLoad = ++loadId
   loading.value = true
   error.value = null
   selectedTrack.value = null
   try {
     const res = await fetch(`/api/combo-chart?chartType=${chartType.value}&category=${category.value}`)
     if (!res.ok) throw new Error((await res.json()).error ?? res.statusText)
-    chartData.value = await res.json()
+    const data = await res.json()
+    // 載入期間又切了分類或離開頁面，就丟掉這份過期的結果
+    if (currentLoad !== loadId) return
+    chartData.value = data
     loading.value = false
     logVideoIdErrors(chartData.value.tracks)
     // 側邊欄正在播我的播放清單時不自動播放，避免把正在聽的歌暫停掉
     const firstPlayable = chartData.value.tracks.find((t) => t.videoId) ?? null
+    computeTrends(data.tracks)
     if (firstPlayable && !player.isOtherPlaying()) await playTrack(firstPlayable)
-    computeTrends(chartData.value.tracks)
   } catch (err) {
-    error.value = err.message
+    if (currentLoad === loadId) error.value = err.message
   } finally {
-    loading.value = false
+    if (currentLoad === loadId) loading.value = false
   }
 }
 
 function switchChartType(value) {
   if (chartType.value === value) return
-  chartType.value = value
-  loadChart()
+  router.replace({ query: { type: value, lang: category.value } })
 }
 
 function switchCategory(value) {
   if (category.value === value) return
-  category.value = value
-  loadChart()
+  router.replace({ query: { type: chartType.value, lang: value } })
 }
 
-onMounted(loadChart)
+watch(
+  [chartType, category],
+  () => {
+    // 離開這頁時 query 也會變，不要因此重新載入
+    if (route.name === 'comboChart') loadChart()
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => {
+  loadId++
+})
 </script>
 
 <style lang="scss" scoped>
@@ -472,6 +500,11 @@ onMounted(loadChart)
   &__artist {
     font-size: 0.85rem;
     color: $text-body;
+  }
+
+  &__artist-link:hover {
+    color: $primary;
+    text-decoration: underline;
   }
 
   &__no-video {

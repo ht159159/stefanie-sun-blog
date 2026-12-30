@@ -71,7 +71,7 @@ Vue 3 + Vite 專案。
   - `vite.config.js` 的 `comboChartApi` plugin — 本機 dev 對應路由
   - `src/views/ComboChartView.vue` — 兩層分頁切換 + 左清單右播放器（跟 `/yt-chart` 同一套播放器 UI），某首歌若找不到對應 MV（`videoId` 為 `null`）該項目會顯示「找不到對應 MV」且不能點
 - **quota 注意**：`search.list` 每次呼叫要花 **100 units**（`videos.list` 只要 1 unit），一份榜單 10 首歌 = 每次刷新約 1000 units，免費額度一天 10,000 units 大約能刷新 10 次。`searchVideoId()` 的快取已改用 **Upstash Redis**（TTL 24 小時），跨 Serverless Function 執行個體、跨冷啟動都共用同一份快取，不會像記憶體快取那樣每次冷啟動就重置
-  - 快取層級：`yt:search:*` 單首搜尋 24 小時；`combo:v2:*` 整份榜單到台北午夜（有歌配對失敗時只存 10 分鐘）；`yt:chart:*` 熱門影片榜 1 小時；三支 API 另外有 Vercel CDN `s-maxage` 快取
+  - 快取層級：`yt:search:*` 單首搜尋 24 小時；`combo:v3:*` 整份榜單到台北午夜（有歌配對失敗時只存 10 分鐘）；`yt:chart:*` 熱門影片榜 1 小時；`artist:v2:*` 歌手資料 24 小時；各支 API 另外有 Vercel CDN `s-maxage` 快取
   - `api/_lib/redis.js` 用 `getRedis()` 在第一次呼叫時才建立 client，**不要改回 import 時建立**：`vite.config.js` 會先 import 再寫入 `process.env`，import 時建立會讓本機 dev 完全沒有快取
   - 需要的環境變數：`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`（或透過 Vercel Marketplace 安裝時可能是舊版命名 `KV_REST_API_URL` / `KV_REST_API_TOKEN`，程式碼兩種都支援）
   - 安裝方式：Vercel 專案 → Storage 或 Marketplace → 搜尋「Upstash」→ Install → 選 Redis → Connect 到這個專案，會自動寫入對應環境變數（Production / Preview / Development）
@@ -80,13 +80,23 @@ Vue 3 + Vite 專案。
 - **合輯的歌手**：KKBOX API 只有專輯歌手（`track.album.artist`），沒有單曲演唱者，合輯會拿到「Various Artists」。`kkbox.js` 的 `getArtistLabel()` 遇到這種情況改用專輯名，顯示與 MV 搜尋都用它
 - 這個功能同時需要 `KKBOX_CLIENT_ID`、`KKBOX_CLIENT_SECRET`、`YOUTUBE_API_KEY` 三組環境變數都設定好才能動
 
+## 歌手頁（`/artist/:id`）
+
+- 從首頁「華語新歌最新消息」、`/combo-chart`、播放清單側邊欄與 `/playlist` 點歌手名進入，`:id` 是 KKBOX 歌手 ID（榜單資料的 `artistId`）；合輯的 `artistId` 是 `null`，只顯示純文字
+- 架構：`api/_lib/artist.js`（核心邏輯）、`api/artist.js`（正式站 `/api/artist?id=`）、`vite.config.js` 的 `artistApi`（本機路由）、`src/views/ArtistView.vue`
+- 舊的播放清單沒有 `artistId`，`playlist` store 建立時會打 `/api/track-artists?ids=` 用歌曲 ID 反查補上
+- 只用 KKBOX API，不花 YouTube 額度；熱門歌曲與專輯都是連到 KKBOX
+- KKBOX 的發行日可能是 `2002-05-00` 這種不完整日期，不要轉成 `Date`；也會回傳已下架的舊版專輯（`available_territories` 為空），已在 `normalizeAlbums()` 濾掉並去重
+- 「回上一頁」：站內有上一頁就 `router.back()`，直接開網址進來的則回 `/combo-chart`
+- `/combo-chart` 的分類記在 query（`?type=single&lang=western`），返回時才能停在原本的分類；捲動位置由 router 的 `scrollBehavior` 還原（會等非同步內容載入）
+
 ## 播放清單（側邊欄 + 獨立頁面 `/playlist`）
 
 - 純前端功能，不需要後端或環境變數：在 `/combo-chart` 每首有 MV 的歌右側按「＋」加入，再按一次（✓）移除
 - 播放方式：每一頁右側都有把手，點開滑出側邊欄播放；`/playlist` 頁控制的是**同一個**播放器，兩邊狀態永遠一致，換頁音樂不中斷
 - 循環播放：最後一首播完回到第一首（Chart Play 與我的播放清單都是）；刪除正在播的歌會接下一首，刪的是最後一首就回到第一首，清單刪空才停止
 - 架構:
-  - `src/stores/playlist.js` — 清單資料。Pinia Setup Store：`tracks`（`{ id, name, artist, cover, videoId }`）、`count` / `isEmpty` / `has(id)`、`add` / `remove` / `toggle` / `moveUp` / `moveDown` / `clear`；用 `watch` deep 寫入 localStorage（key: `playlist`），store 建立時讀回
+  - `src/stores/playlist.js` — 清單資料。Pinia Setup Store：`tracks`（`{ id, name, artist, artistId, cover, videoId }`）、`count` / `isEmpty` / `has(id)`、`add` / `remove` / `toggle` / `moveUp` / `moveDown` / `clear`；用 `watch` deep 寫入 localStorage（key: `playlist`），store 建立時讀回
   - 歌曲 `id` 沿用 combo-chart 的 `trackKey()`（KKBOX url，沒有則 `歌手::歌名`），同一首歌不會重複加入
   - `src/stores/player.js` — 播放狀態，側邊欄與 `/playlist` 頁共用：`currentId` / `currentTrack` / `playing`、`playTrack` / `playNext` / `playPrev` / `playAll` / `togglePause` / `stop` / `removeTrack` / `clear`，以及側邊欄開關 `drawerOpen`。本身不建立播放器，由 `PlaylistDrawer` 呼叫 `attach()` 把 `useYouTubePlayer()` 的回傳值註冊進來
   - `src/components/PlaylistDrawer.vue` — 放在 `App.vue` 的 `RouterView` 外面，全站唯一的「我的播放清單」播放器（`#drawer-player`）在這裡。Esc／遮罩／✕ 關閉

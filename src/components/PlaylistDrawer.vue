@@ -56,7 +56,15 @@
         <img class="drawer-item__thumb" :src="track.cover" :alt="track.name" />
         <div class="drawer-item__info">
           <span class="drawer-item__title">{{ track.name }}</span>
-          <p class="drawer-item__artist">{{ track.artist }}</p>
+          <p class="drawer-item__artist">
+            <RouterLink
+              v-if="track.artistId"
+              class="drawer-item__artist-link"
+              :to="{ name: 'artist', params: { id: track.artistId } }"
+              @click.stop="close"
+            >{{ track.artist }}</RouterLink>
+            <template v-else>{{ track.artist }}</template>
+          </p>
         </div>
         <div class="drawer-item__ops" @click.stop>
           <button
@@ -399,6 +407,11 @@ $drawer-width: 360px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  &__artist-link:hover {
+    color: $primary;
+    text-decoration: underline;
   }
 
   &__ops {

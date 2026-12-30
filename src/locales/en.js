@@ -61,6 +61,16 @@ export default {
   ytChart: {
     title: 'YouTube Trending Music Videos'
   },
+  artist: {
+    back: 'Back',
+    loading: 'Loading artist…',
+    error: 'Failed to load artist: ',
+    openOnKkbox: 'Open on KKBOX',
+    topTracks: 'Top Tracks',
+    albums: 'Albums',
+    showMore: 'Show more ({n} left)',
+    related: 'Related Artists'
+  },
   playlist: {
     title: 'My Playlist',
     count: '{n} tracks',

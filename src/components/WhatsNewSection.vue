@@ -12,7 +12,10 @@
             <img :src="track.cover" :alt="track.name" />
           </div>
           <h3 class="card__title">{{ track.name }}</h3>
-          <p class="card__body">{{ track.artist }}</p>
+          <p class="card__body">
+            <RouterLink v-if="track.artistId" class="card__artist-link" :to="{ name: 'artist', params: { id: track.artistId } }">{{ track.artist }}</RouterLink>
+            <template v-else>{{ track.artist }}</template>
+          </p>
         </div>
       </div>
 
@@ -140,6 +143,11 @@ onMounted(async () => {
   &__body {
     font-size: 0.9rem;
     color: $text-body;
+  }
+
+  &__artist-link:hover {
+    color: $primary;
+    text-decoration: underline;
   }
 }
 </style>

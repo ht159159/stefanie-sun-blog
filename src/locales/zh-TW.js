@@ -61,6 +61,16 @@ export default {
   ytChart: {
     title: 'YouTube 熱門音樂影片'
   },
+  artist: {
+    back: '回上一頁',
+    loading: '載入歌手資料中…',
+    error: '歌手資料載入失敗：',
+    openOnKkbox: '在 KKBOX 開啟',
+    topTracks: '熱門歌曲',
+    albums: '專輯',
+    showMore: '顯示更多（還有 {n} 張）',
+    related: '相關歌手'
+  },
   playlist: {
     title: '我的播放清單',
     count: '共 {n} 首',

@@ -30,7 +30,7 @@ export async function fetchComboChartData(chartType = 'single', category = 'mand
 
   const redis = getRedis()
   // 快取內容的格式或配對規則有改時，把版本號加 1，舊快取就不會再被讀到
-  const cacheKey = `combo:v2:${territory}:${chartType}:${category}`
+  const cacheKey = `combo:v3:${territory}:${chartType}:${category}`
   if (redis) {
     const cached = await redis.get(cacheKey)
     if (cached) return cached

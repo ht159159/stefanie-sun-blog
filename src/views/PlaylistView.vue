@@ -38,7 +38,15 @@
               </span>
               <div class="chart-item__info">
                 <span class="chart-item__title">{{ track.name }}</span>
-                <p class="chart-item__artist">{{ track.artist }}</p>
+                <p class="chart-item__artist">
+                  <RouterLink
+                    v-if="track.artistId"
+                    class="chart-item__artist-link"
+                    :to="{ name: 'artist', params: { id: track.artistId } }"
+                    @click.stop
+                  >{{ track.artist }}</RouterLink>
+                  <template v-else>{{ track.artist }}</template>
+                </p>
               </div>
               <div class="chart-item__ops" @click.stop>
                 <button
@@ -310,6 +318,11 @@ function clearAll() {
   &__artist {
     font-size: 0.85rem;
     color: $text-body;
+  }
+
+  &__artist-link:hover {
+    color: $primary;
+    text-decoration: underline;
   }
 
   &__ops {

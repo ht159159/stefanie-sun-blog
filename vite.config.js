@@ -1,9 +1,10 @@
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
-import { fetchChartData } from './api/_lib/kkbox.js'
+import { fetchChartData, fetchTrackArtistIds } from './api/_lib/kkbox.js'
 import { fetchYtChartData } from './api/_lib/youtube.js'
 import { fetchComboChartData } from './api/_lib/comboChart.js'
+import { fetchArtistData } from './api/_lib/artist.js'
 
 // 本機 `npm run dev` / `npm run preview` 用的 /api/charts 端點，
 // 邏輯跟正式部署在 Vercel 上的 api/charts.js 共用同一份 api/_lib/kkbox.js
@@ -92,6 +93,57 @@ function comboChartApi() {
   }
 }
 
+// 本機 `npm run dev` / `npm run preview` 用的 /api/artist 端點，
+// 邏輯跟正式部署在 Vercel 上的 api/artist.js 共用同一份 api/_lib/artist.js
+function artistApi() {
+  const handler = async (req, res) => {
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const params = new URL(req.url, 'http://localhost').searchParams
+      const data = await fetchArtistData(params.get('id'), params.get('territory') || 'TW')
+      res.setHeader('Cache-Control', 'no-store')
+      res.end(JSON.stringify(data))
+    } catch (err) {
+      res.statusCode = err.status ?? 502
+      res.end(JSON.stringify({ error: err.message }))
+    }
+  }
+
+  return {
+    name: 'artist-api',
+    configureServer(server) {
+      server.middlewares.use('/api/artist', handler)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/artist', handler)
+    }
+  }
+}
+
+// 本機 `npm run dev` / `npm run preview` 用的 /api/track-artists 端點，對應 api/track-artists.js
+function trackArtistsApi() {
+  const handler = async (req, res) => {
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      const ids = new URL(req.url, 'http://localhost').searchParams.get('ids') ?? ''
+      res.end(JSON.stringify(await fetchTrackArtistIds(ids.split(','))))
+    } catch (err) {
+      res.statusCode = 502
+      res.end(JSON.stringify({ error: err.message }))
+    }
+  }
+
+  return {
+    name: 'track-artists-api',
+    configureServer(server) {
+      server.middlewares.use('/api/track-artists', handler)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/track-artists', handler)
+    }
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   // 只寫入有值的變數：對 process.env 指派 undefined 會變成字串 "undefined"，
@@ -110,7 +162,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [vue(), kkboxChartsApi(), ytChartApi(), comboChartApi()],
+    plugins: [vue(), kkboxChartsApi(), ytChartApi(), comboChartApi(), artistApi(), trackArtistsApi()],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))
